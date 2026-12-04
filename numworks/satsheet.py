@@ -11,7 +11,7 @@ a("Lines",
  "Parallel lines|same slope~"
  "Perpendicular lines|m1*m2=-1|(negative reciprocal)~"
  "Midpoint of segment|((x1+x2)/2 , (y1+y2)/2)~"
- "Distance 2 points|d=sqrt((x2-x1)^2+(y2-y1)^2)~"
+ "Distance 2 points|sqrt((x2-x1)^2+(y2-y1)^2)~"
  "Lin. eq. NO solution|same x-coef, diff. const|e.g. 2x+1=2x+5~"
  "Lin. eq. INFINITE sol.|both sides identical|e.g. 2(x+1)=2x+2")
 a("Systems",
@@ -51,7 +51,7 @@ a("Exponents",
  "Zero / negative exp.|a^0=1   a^-n=1/a^n~"
  "Fraction exponent|a^(m/n)=nth root of a^m|a^(1/2)=sqrt(a)~"
  "Simplify sqrt|sqrt(ab)=sqrt(a)sqrt(b)|sqrt(72)=6sqrt(2)~"
- "Root in denominator|multiply by sqrt(b)/sqrt(b)~"
+ "Root in denominator|times sqrt(b)/sqrt(b)~"
  "b^x = b^y (same base)|then x=y|rewrite: 8=2^3, 9=3^2~"
  "Radical equation|square both sides,|CHECK answers (extraneous)~"
  "Rational equation|multiply by LCD,|reject x making denom.=0")
@@ -86,7 +86,7 @@ a("Percent",
  "Percent change|(new-old)/old*100~"
  "Increase by p%|new = old*(1+p/100)~"
  "Decrease by p%|new = old*(1-p/100)~"
- "Find ORIGINAL value|original=new/multiplier|e.g. 90 after -25%: 90/0.75~"
+ "Find ORIGINAL value|original=new/multiplier|90 after -25%: 90/0.75~"
  "Several % changes|MULTIPLY multipliers|+20% then -20%=0.96~"
  "p% of q% of x|(p/100)(q/100)x~"
  "a/b=c/d proportion|cross multiply ad=bc~"
@@ -128,9 +128,9 @@ a("Angles/Tri",
  "Parallel + transversal|corresp./alternate EQUAL|same-side interior: 180~"
  "Triangle angles|sum 180~"
  "Exterior angle|= sum of 2 far interior~"
- "Isosceles|equal sides <-> equal angles~"
+ "Isosceles|equal sides<->equal angles~"
  "Possible side lengths|a+b > c for every side~"
- "Similar triangles (AA)|sides proportional, ratio k|area *k^2, volume *k^3~"
+ "Similar triangles (AA)|sides proportional (k)|area *k^2, volume *k^3~"
  "Polygon n sides|interior sum (n-2)*180|each (regular) (n-2)180/n~"
  "Exterior angles|sum 360, each 360/n")
 a("Trig",
@@ -177,8 +177,11 @@ a("Test tips",
  "Grid-in answer|fractions/decimals OK|up to 5 chars (6 if neg)~"
  "Graph question|Desmos is built into|the Digital SAT app~"
  "Units in question|convert BEFORE computing")
-H = 10
-W = 30
+H = 9
+W = 28
+SN = ("Lines", "System", "Ineq", "Quad", "Expon", "Growth",
+   "Funct", "Pct", "Stats", "Prob", "Angle", "Trig",
+   "Circle", "Volume", "Tips")
 def out(blocks):
  n = 0
  for b in blocks:
@@ -188,8 +191,11 @@ def out(blocks):
    n = 0
   for t in b:
    while len(t) > W:
-    print(t[:W])
-    t = "  " + t[W:]
+    k = t.rfind(" ", 4, W + 1)
+    if k < 0:
+     k = W
+    print(t[:k])
+    t = "    " + t[k:].lstrip()
     n += 1
    print(t)
    n += 1
@@ -217,16 +223,15 @@ def search():
  out([["%d found:" % len(hit)]] + lines(hit))
 def main():
  while True:
-  print("=== SAT MATH SHEET ===")
+  print("== SAT MATH SHEET ==")
   n = len(T)
-  h = (n + 1) // 2
-  for i in range(h):
-   a = "%d %s" % (i + 1, T[i][0])
-   a += " " * (15 - len(a))
-   if i + h < n:
-    a += "%d %s" % (i + h + 1, T[i + h][0])
-   print(a)
-  s = input("S=search 0=quit > ").strip().upper()
+  for i in range(0, n, 3):
+   a = ""
+   for j in range(i, min(i + 3, n)):
+    c = "%d %s" % (j + 1, SN[j])
+    a += c + " " * (10 - len(c))
+   print(a.rstrip())
+  s = input("S=search 0=quit> ").strip().upper()
   if s == "0":
    return
   if s == "S":
