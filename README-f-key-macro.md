@@ -13,8 +13,9 @@
 2. Download `f-key-macro.ahk`.
 3. Double-click it. A green "H" icon shows in the system tray while it runs.
 4. Optional: right-click it, choose *Run as administrator* if the game runs as admin.
-5. Optional: to limit it to one program, set `TARGET_WINDOW`, e.g.
-   `TARGET_WINDOW := "ahk_exe RobloxPlayerBeta.exe"`.
+5. The macro only works while Roblox (`RobloxPlayerBeta.exe`) is the active window.
+   To use it everywhere, set
+   `TARGET_WINDOW := ""`.
 
 ## Controls
 - **F8**: turn the macro on or off

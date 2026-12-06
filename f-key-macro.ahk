@@ -18,9 +18,9 @@ ProcessSetPriority "High"
 ; --- Settings ----------------------------------------------------------------
 TAP_MS        := 50             ; how long 2 is held down (milliseconds)
 
-; Only run the macro while this window is active. "" = works in every window.
+; Only run the macro while this window is active (set to "" to work in every window).
 ; Example for the Roblox desktop app:  TARGET_WINDOW := "ahk_exe RobloxPlayerBeta.exe"
-TARGET_WINDOW := ""
+TARGET_WINDOW := "ahk_exe RobloxPlayerBeta.exe"
 
 ; --- State -------------------------------------------------------------------
 fHeld        := false           ; true while the user physically holds F
