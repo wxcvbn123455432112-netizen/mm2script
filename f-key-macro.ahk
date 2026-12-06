@@ -1,82 +1,78 @@
 ; =============================================================================
 ;  F-key macro  (AutoHotkey v2)
 ;
-;  Press F   -> F is held down AND 2 is tapped for exactly 50 ms (once).
+;  Press F   -> 2 is tapped (held 50 ms), and 0.1 s after 2 was pressed,
+;               F is pressed and held.
 ;  Hold F    -> F stays held for as long as you physically hold it.
-;  Release F -> F is released immediately, then 1 is pressed once.
+;  Release F -> F is released, then 1 is pressed once.
 ;
 ;  F8  = turn the macro on/off (shows a tooltip)
 ;  F10 = quit the script
 ; =============================================================================
 #Requires AutoHotkey v2.0
 #SingleInstance Force
-#MaxThreadsPerHotkey 1          ; a second F-down can never run on top of the first
+#MaxThreadsPerHotkey 1
 KeyHistory 0
 ListLines False
 ProcessSetPriority "High"
 
 ; --- Settings ----------------------------------------------------------------
-TAP_MS        := 50             ; how long 2 is held down (milliseconds)
+TAP_MS    := 50       ; how long 2 is held down (milliseconds)
+DELAY_MS  := 100      ; time between the 2 press and the F press (100 = 0.1 s)
+TWO_FIRST := true     ; true  = 2 first, then F after DELAY_MS
+                      ; false = F first, then 2 after DELAY_MS
 
 ; Only run the macro while this window is active (set to "" to work in every window).
-; Example for the Roblox desktop app:  TARGET_WINDOW := "ahk_exe RobloxPlayerBeta.exe"
 TARGET_WINDOW := "ahk_exe RobloxPlayerBeta.exe"
 
 ; --- State -------------------------------------------------------------------
-fHeld        := false           ; true while the user physically holds F
-twoDown      := false           ; true while 2 is being held by the macro
-twoReleaseAt := 0               ; precise time (ms) at which 2 must be released
+fHeld   := false      ; true while you physically hold F
+steps   := []         ; the timed key presses for this F press
+nextStep := 1         ; which step runs next
+startAt := 0          ; precise time F was pressed
 
-; Ask Windows for 1 ms timer resolution so Sleep is accurate (default is ~15.6 ms).
-DllCall("winmm\timeBeginPeriod", "UInt", 1)
+DllCall("winmm\timeBeginPeriod", "UInt", 1)     ; 1 ms timer accuracy
 OnExit((*) => (ReleaseAll(), DllCall("winmm\timeEndPeriod", "UInt", 1)))
 
 ; =============================================================================
-;  F pressed
+;  F pressed: run the timed steps once
 ; =============================================================================
 #HotIf IsTargetActive()
 $*f:: {
-    global fHeld, twoDown, twoReleaseAt
-    if fHeld                    ; Windows keyboard auto-repeat -> ignore
+    global fHeld, steps, nextStep, startAt
+    if fHeld                    ; ignore Windows key auto-repeat
         return
     fHeld := true
 
-    Send "{Blind}{f down}"      ; hold F
-    Send "{Blind}{2 down}"      ; start the 2 tap at the very same moment
-    twoDown      := true
-    twoReleaseAt := Now() + TAP_MS
+    if TWO_FIRST
+        steps := [[0, "{2 down}"], [TAP_MS, "{2 up}"], [DELAY_MS, "{f down}"]]
+    else
+        steps := [[0, "{f down}"], [DELAY_MS, "{2 down}"], [DELAY_MS + TAP_MS, "{2 up}"]]
+    nextStep := 1
+    startAt  := Now()
 
-    WaitUntil(twoReleaseAt)     ; exactly 50 ms
-    Release2()
+    RunRemainingSteps()
 }
 #HotIf
 
 ; =============================================================================
-;  F released
-;  "~" lets your real F-up through instantly, so F is released with no delay.
-;  Not window-restricted, so F can never get stuck if you alt-tab while holding.
+;  F released: finish any step not done yet, release F, press 1 once
 ; =============================================================================
-~$*f up:: {
-    global fHeld, twoDown, twoReleaseAt
+$*f up:: {
+    global fHeld
     Critical "On"               ; a fast re-press of F waits until this finishes
-    if !fHeld
+    if !fHeld {
+        Send "{Blind}{f up}"    ; macro wasn't active: just pass F up through
         return
-
-    Send "{Blind}{f up}"        ; make sure F is up (harmless if already up)
-
-    ; Only if you released F in under 50 ms: finish the 2 tap first,
-    ; so 2 is still exactly 50 ms long and 1 never overlaps with 2.
-    if twoDown {
-        WaitUntil(twoReleaseAt)
-        Release2()
     }
-
-    Send "{Blind}{1}"           ; press 1 once
+    RunRemainingSteps()         ; only matters if you let go in under 0.1 s
+    Send "{Blind}{f up}"
+    Send "{Blind}{1}"
     fHeld := false
 }
 
 ; =============================================================================
-;  F8 = on/off, F10 = exit  (work even while the macro is turned off)
+;  F8 = on/off, F10 = exit
 ; =============================================================================
 #SuspendExempt
 F8:: {
@@ -92,24 +88,33 @@ F10::ExitApp
 ; =============================================================================
 ;  Helpers
 ; =============================================================================
-Release2() {
-    global twoDown
-    Critical "On"               ; 2-up can't be split by the F-up handler
-    if twoDown {
-        twoDown := false
-        Send "{Blind}{2 up}"
+
+; Runs each remaining step at its exact time. Each step is sent only once,
+; even if the F-down and F-up handlers both reach it.
+RunRemainingSteps() {
+    global steps, nextStep, startAt
+    while nextStep <= steps.Length {
+        i := nextStep
+        WaitUntil(startAt + steps[i][1])
+        wasCritical := A_IsCritical
+        Critical "On"
+        if nextStep = i {
+            nextStep := i + 1
+            Send "{Blind}" steps[i][2]
+        }
+        Critical wasCritical        ; restore (keeps the F-up handler critical)
     }
-    Critical "Off"
 }
 
 ReleaseAll() {
-    global fHeld, twoDown
-    if twoDown
+    global fHeld, steps, nextStep
+    if fHeld {
         Send "{Blind}{2 up}"
-    if fHeld
         Send "{Blind}{f up}"
-    twoDown := false
-    fHeld   := false
+    }
+    steps    := []
+    nextStep := 1
+    fHeld    := false
 }
 
 IsTargetActive() => (TARGET_WINDOW = "" || WinActive(TARGET_WINDOW))
@@ -123,7 +128,7 @@ Now() {
     return count * 1000 / freq
 }
 
-; Wait until the given Now() time; sleeps in 1 ms steps, then spins the last ms.
+; Waits until the given Now() time: 1 ms sleeps, then spins the last moment.
 WaitUntil(target) {
     loop {
         remaining := target - Now()
